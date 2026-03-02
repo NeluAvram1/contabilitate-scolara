@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BugetȘcoală — Evidența cheltuielilor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --border: #d8d3c8;
+    --text: #1a1814;
+    --muted: #6b6560;
+    --accent: #1a5c3a;
+    --accent-light: #e8f2ec;
+    --warn: #b8600a;
+    --warn-light: #fdf0e4;
+    --danger: #b81a1a;
+    --danger-light: #fde8e8;
+    --ok-light: #e8f2ec;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --radius: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--accent);
+    color: white;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-title { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .app-subtitle { font-size: 11px; opacity: 0.7; margin-top: 1px; }
+  .privacy-note { font-size: 11px; opacity: 0.65; font-style: italic; }
+
+  /* TABS */
+  .tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0 24px;
+  }
+  .tab {
+    padding: 12px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* CONTENT */
+  .content { padding: 24px; max-width: 1100px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-value { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 4px; color: var(--text); }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.orange { color: var(--warn); }
+  .stat-value.red { color: var(--danger); }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  input, select, textarea {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
+  textarea { resize: vertical; min-height: 80px; font-family: var(--mono); font-size: 12px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #155230; }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-secondary:hover { background: #c8c3b8; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #8f1515; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: var(--bg); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--mono);
+  }
+  .badge-ok { background: var(--ok-light); color: var(--accent); }
+  .badge-warn { background: var(--warn-light); color: var(--warn); }
+  .badge-danger { background: var(--danger-light); color: var(--danger); }
+  .badge-neutral { background: var(--border); color: var(--muted); }
+  .badge-blue { background: #e3edf7; color: #1a4c7c; }
+  .badge-introdus { background: #e8f2ec; color: var(--accent); }
+  .badge-platit { background: #e3edf7; color: #1a4c7c; }
+  .badge-anulat { background: var(--border); color: var(--muted); }
+
+  /* PROGRESS BAR */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .progress-ok { background: var(--accent); }
+  .progress-warn { background: var(--warn); }
+  .progress-danger { background: var(--danger); }
+
+  /* ALERTS */
+  .alert {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .alert-warn { background: var(--warn-light); border: 1px solid #e8b47a; color: var(--warn); }
+  .alert-danger { background: var(--danger-light); border: 1px solid #e87a7a; color: var(--danger); }
+  .alert-ok { background: var(--ok-light); border: 1px solid #7abf9a; color: var(--accent); }
+  .alert-info { background: #e3edf7; border: 1px solid #7aabd4; color: #1a4c7c; }
+
+  /* FILTER ROW */
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: flex-end; }
+  .filter-row input, .filter-row select { flex: 1; min-width: 130px; }
+
+  /* SEPARATOR */
+  .sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* SECTION TITLE */
+  .section-title { font-family: var(--mono); font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+
+  /* PRINT */
+  @media print {
+    .app-header, .tabs, .btn, .btn-group, .filter-row, .no-print { display: none !important; }
+    .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+    body { background: white; }
+    .content { max-width: 100%; padding: 0; }
+    .page { display: block !important; }
+    .page:not(.active) { display: none !important; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .content { padding: 12px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .hidden { display: none !important; }
+  .text-right { text-align: right; }
+  .text-muted { color: var(--muted); font-size: 12px; }
+  .mt-8 { margin-top: 8px; }
+  .flex { display: flex; }
+  .gap-8 { gap: 8px; }
+  .actions { white-space: nowrap; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  }
+  .modal-title { font-family: var(--mono); font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <div class="app-title">🏫 BugetȘcoală</div>
+    <div class="app-subtitle">Evidența cheltuielilor instituției publice</div>
+  </div>
+  <div class="privacy-note">🔒 Datele sunt salvate local în browserul acestui computer.</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPage('articole')">Articole bugetare</div>
+  <div class="tab" onclick="showPage('buget')">Buget</div>
+  <div class="tab" onclick="showPage('facturi')">Facturi</div>
+  <div class="tab" onclick="showPage('control')">Control facturi</div>
+  <div class="tab" onclick="showPage('rapoarte')">Rapoarte</div>
+  <div class="tab" onclick="showPage('setari')">Setări</div>
+</div>
+
+<div class="content">
+
+  <!-- ==================== ARTICOLE ==================== -->
+  <div id="page-articole" class="page active">
+    <div class="section-title">Articole bugetare</div>
+
+    <div class="card">
+      <div class="card-title" id="articol-form-title">Adaugă articol bugetar</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Cod articol</label>
+          <input type="text" id="art-cod" placeholder="ex: 20.01.30">
+        </div>
+        <div class="form-group">
+          <label>Denumire</label>
+          <input type="text" id="art-denumire" placeholder="ex: Alte bunuri și servicii">
+        </div>
+      </div>
+      <input type="hidden" id="art-edit-id">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveArticol()">💾 Salvează articol</button>
+        <button class="btn btn-secondary" onclick="cancelEditArticol()" id="btn-cancel-art" style="display:none">✕ Anulează</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Import rapid (cod - denumire)</div>
+      <div class="form-group">
+        <label>Lipește lista (un articol pe rând, format: "COD - Denumire" sau "COD Denumire")</label>
+        <textarea id="import-txt" placeholder="20.01.01 - Furnituri de birou&#10;20.01.02 - Materiale pentru curățenie&#10;20.05.30 - Alte obiecte de inventar"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="importArticole()">📥 Importă lista</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Lista articole bugetare</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cod</th><th>Denumire</th><th>Buget alocat</th><th class="actions">Acțiuni</th></tr></thead>
+          <tbody id="tbl-articole"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BUGET ==================== -->
+  <div id="page-buget" class="page">
+    <div class="section-title">Gestiune buget</div>
+
+    <div class="stats-row" id="buget-stats"></div>
+
+    <div class="card">
+      <div class="card-title">Buget pe articole</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Cod</th><th>Denumire</th>
+            <th class="text-right">Buget alocat</th>
+            <th class="text-right">Cheltuit</th>
+            <th class="text-right">Disponibil</th>
+            <th>Consum</th>
+            <th>Status</th>
+            <th>Acțiuni</th>
+          </tr></thead>
+          <tbody id="tbl-buget"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FACTURI ==================== -->
+  <div id="page-facturi" class="page">
+    <div class="section-title">Facturi / Cheltuieli</div>
+
+    <div class="card" id="card-form-factura">
+      <div class="card-title" id="factura-form-title">Adaugă factură</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nr. factură *</label>
+          <input type="text" id="f-nr" placeholder="ex: F-2024-001">
+        </div>
+        <div class="form-group">
+          <label>Data facturii *</label>
+          <input type="date" id="f-data">
+        </div>
+        <div class="form-group">
+          <label>Furnizor *</label>
+          <input type="text" id="f-furnizor" placeholder="Denumire furnizor" list="furnizori-list">
+          <datalist id="furnizori-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Articol bugetar *</label>
+          <select id="f-articol">
+            <option value="">-- Selectează articol --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Suma (lei) *</label>
+          <input type="number" id="f-suma" step="0.01" min="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Tip cheltuială *</label>
+          <select id="f-tip">
+            <option value="">-- Selectează tip --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="introdus">Introdus</option>
+            <option value="platit">Plătit</option>
+            <option value="anulat">Anulat</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Descriere</label>
+          <input type="text" id="f-descriere" placeholder="Descriere scurtă">
+        </div>
+        <div class="form-group full">
+          <label>Observații</label>
+          <input type="text" id="f-obs" placeholder="Observații opționale">
+        </div>
+      </div>
+      <input type="hidden" id="f-edit-id">
+      <div id="f-buget-warn"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveFactura()">💾 Salvează factura</button>
+        <button class="btn btn-secondary" onclick="cancelEditFactura()" id="btn-cancel-f" style="display:none">✕ Anulează</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Filtrare facturi</div>
+      <div class="filter-row">
+        <input type="text" id="fil-text" placeholder="Caută nr, furnizor, descriere..." oninput="renderFacturi()">
+        <select id="fil-luna" onchange="renderFacturi()"><option value="">Toate lunile</option></select>
+        <select id="fil-articol" onchange="renderFacturi()"><option value="">Toate articolele</option></select>
+        <select id="fil-status" onchange="renderFacturi()">
+          <option value="">Toate statusurile</option>
+          <option value="introdus">Introdus</option>
+          <option value="platit">Plătit</option>
+          <option value="anulat">Anulat</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="resetFiltre()">✕ Resetează</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportFacturiCSV()">📤 Export CSV</button>
+      </div>
+      <div id="facturi-count" class="text-muted mb-8"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Nr. factură</th><th>Data</th><th>Furnizor</th>
+            <th>Articol</th><th>Tip</th><th class="text-right">Suma</th>
+            <th>Status</th><th>Descriere</th><th class="actions">Acțiuni</th>
+          </tr></thead>
+          <tbody id="tbl-facturi"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTROL ==================== -->
+  <div id="page-control" class="page">
+    <div class="section-title">Control facturi fizice vs. introduse</div>
+
+    <div class="card">
+      <div class="card-title">Verificare lună</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Selectează luna</label>
+          <select id="ctrl-luna" onchange="renderControl()">
+            <option value="">-- Selectează --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nr. facturi fizice (dosar)</label>
+          <input type="number" id="ctrl-fizice" min="0" placeholder="0" oninput="saveControlLuna()">
+        </div>
+      </div>
+      <div id="ctrl-result" class="mt-8"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Registru control lunar</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Luna</th><th>Facturi fizice</th><th>Facturi introduse</th><th>Diferență</th><th>Status</th></tr></thead>
+          <tbody id="tbl-control"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RAPOARTE ==================== -->
+  <div id="page-rapoarte" class="page">
+    <div class="section-title">Rapoarte</div>
+
+    <div class="card no-print">
+      <div class="card-title">Generează raport</div>
+      <div class="filter-row">
+        <select id="rap-tip" onchange="renderRaport()">
+          <option value="luna">Raport pe lună</option>
+          <option value="articol">Raport pe articol</option>
+          <option value="furnizor">Raport pe furnizor</option>
+        </select>
+        <select id="rap-luna" onchange="renderRaport()"><option value="">Toate lunile</option></select>
+        <select id="rap-articol" onchange="renderRaport()"><option value="">Toate articolele</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="exportRaportCSV()">📤 Export CSV</button>
+        <button class="btn btn-secondary btn-sm" onclick="printRaport()">🖨️ Tipărire</button>
+      </div>
+    </div>
+
+    <div id="raport-content"></div>
+  </div>
+
+  <!-- ==================== SETARI ==================== -->
+  <div id="page-setari" class="page">
+    <div class="section-title">Setări</div>
+
+    <div class="card">
+      <div class="card-title">Tipuri de cheltuieli</div>
+      <div class="text-muted" style="margin-bottom:10px">Configurează tipurile disponibile la introducerea facturilor.</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tip nou</label>
+          <input type="text" id="set-tip-nou" placeholder="ex: utilități">
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="addTip()">➕ Adaugă tip</button>
+      </div>
+      <div id="tipuri-lista" class="mt-8" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Backup și restaurare date</div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="backupJSON()">📦 Export backup JSON</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('restore-file').click()">📥 Restaurare din JSON</button>
+        <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreJSON(this)">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Date demo</div>
+      <div class="text-muted" style="margin-bottom:10px">Încarcă date demo (5 articole, 10 facturi) pentru testare. Datele existente vor fi șterse.</div>
+      <div class="btn-group">
+        <button class="btn btn-danger" onclick="if(confirm('Ești sigur? Datele existente vor fi șterse!')) loadDemo()">🎯 Resetează la demo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Resetare completă</div>
+      <div class="text-muted" style="margin-bottom:10px">Șterge toate datele din aplicație.</div>
+      <div class="btn-group">
+        <button class="btn btn-danger" onclick="if(confirm('Ești sigur? Toate datele vor fi șterse DEFINITIV!')) clearAll()">🗑️ Șterge toate datele</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL BUGET ARTICOL -->
+<div class="modal-overlay" id="modal-buget">
+  <div class="modal">
+    <div class="modal-title" id="modal-buget-title">Setează buget</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Buget alocat (lei)</label>
+      <input type="number" id="modal-buget-val" step="0.01" min="0" placeholder="0.00">
+    </div>
+    <input type="hidden" id="modal-buget-cod">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-buget')">Anulează</button>
+      <button class="btn btn-primary" onclick="saveBugetArticol()">Salvează</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DATA STORE
+// ============================================================
+const KEYS = {
+  articole: 'bs_articole',
+  facturi: 'bs_facturi',
+  control: 'bs_control',
+  tipuri: 'bs_tipuri'
+};
+
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch(e) { return null; }
+}
+function save(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+let articole = load(KEYS.articole) || [];
+let facturi = load(KEYS.facturi) || [];
+let controlLunar = load(KEYS.control) || {};
+let tipuri = load(KEYS.tipuri) || ['bunuri', 'servicii', 'utilități', 'reparații', 'alte cheltuieli'];
+
+function saveAll() {
+  save(KEYS.articole, articole);
+  save(KEYS.facturi, facturi);
+  save(KEYS.control, controlLunar);
+  save(KEYS.tipuri, tipuri);
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function fmt(n) { return Number(n || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lei'; }
+function fmtNum(n) { return Number(n || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function lunaLabel(yyyymm) {
+  const [y, m] = yyyymm.split('-');
+  const luni = ['','Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+  return `${luni[parseInt(m)]} ${y}`;
+}
+function dataToLuna(d) { return d ? d.slice(0, 7) : ''; }
+function getLuniDisponibile() {
+  const set = new Set(facturi.map(f => dataToLuna(f.data_factura)).filter(Boolean));
+  return [...set].sort();
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  if (name === 'buget') renderBuget();
+  if (name === 'facturi') { renderFacturi(); populateFacturaForm(); }
+  if (name === 'control') renderControl();
+  if (name === 'rapoarte') renderRaport();
+  if (name === 'setari') renderTipuri();
+}
+
+// ============================================================
+//  ARTICOLE
+// ============================================================
+function getArticol(cod) { return articole.find(a => a.cod === cod); }
+function getTotalCheltuit(cod) {
+  return facturi.filter(f => f.articol === cod && f.status !== 'anulat').reduce((s, f) => s + Number(f.suma), 0);
+}
+
+function renderArticole() {
+  const tb = document.getElementById('tbl-articole');
+  if (!articole.length) { tb.innerHTML = '<tr><td colspan="4" class="empty-state">Niciun articol bugetar adăugat.</td></tr>'; return; }
+  tb.innerHTML = articole.map(a => `
+    <tr>
+      <td class="mono">${esc(a.cod)}</td>
+      <td>${esc(a.denumire)}</td>
+      <td class="mono text-right">${fmtNum(a.buget_alocat)}</td>
+      <td class="actions">
+        <button class="btn btn-secondary btn-sm" onclick="editArticol('${a.cod}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteArticol('${a.cod}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function saveArticol() {
+  const cod = document.getElementById('art-cod').value.trim();
+  const denumire = document.getElementById('art-denumire').value.trim();
+  const editId = document.getElementById('art-edit-id').value;
+
+  if (!cod || !denumire) { alert('Completează codul și denumirea articolului.'); return; }
+
+  if (editId) {
+    const idx = articole.findIndex(a => a.cod === editId);
+    if (idx >= 0) {
+      // If cod changed, update facturi references
+      if (editId !== cod) {
+        facturi.forEach(f => { if (f.articol === editId) f.articol = cod; });
+      }
+      articole[idx] = { ...articole[idx], cod, denumire };
+    }
+  } else {
+    if (articole.find(a => a.cod === cod)) { alert('Există deja un articol cu acest cod!'); return; }
+    articole.push({ cod, denumire, buget_alocat: 0 });
+  }
+
+  saveAll();
+  cancelEditArticol();
+  renderArticole();
+}
+
+function editArticol(cod) {
+  const a = getArticol(cod);
+  if (!a) return;
+  document.getElementById('art-cod').value = a.cod;
+  document.getElementById('art-denumire').value = a.denumire;
+  document.getElementById('art-edit-id').value = a.cod;
+  document.getElementById('articol-form-title').textContent = 'Editează articol bugetar';
+  document.getElementById('btn-cancel-art').style.display = '';
+  window.scrollTo(0, 0);
+}
+
+function cancelEditArticol() {
+  document.getElementById('art-cod').value = '';
+  document.getElementById('art-denumire').value = '';
+  document.getElementById('art-edit-id').value = '';
+  document.getElementById('articol-form-title').textContent = 'Adaugă articol bugetar';
+  document.getElementById('btn-cancel-art').style.display = 'none';
+}
+
+function deleteArticol(cod) {
+  if (!confirm('Ștergi articolul ' + cod + '? Facturile asociate rămân neatribuite.')) return;
+  articole = articole.filter(a => a.cod !== cod);
+  saveAll();
+  renderArticole();
+}
+
+function importArticole() {
+  const txt = document.getElementById('import-txt').value.trim();
+  if (!txt) return;
+  let added = 0;
+  txt.split('\n').forEach(line => {
+    line = line.trim();
+    if (!line) return;
+    // Try "COD - Denumire" or "COD Denumire" (first token = cod)
+    let cod, denumire;
+    const dashIdx = line.indexOf(' - ');
+    if (dashIdx > 0) {
+      cod = line.slice(0, dashIdx).trim();
+      denumire = line.slice(dashIdx + 3).trim();
+    } else {
+      const parts = line.split(/\s+/);
+      cod = parts[0];
+      denumire = parts.slice(1).join(' ');
+    }
+    if (!cod || !denumire) return;
+    if (articole.find(a => a.cod === cod)) return;
+    articole.push({ cod, denumire, buget_alocat: 0 });
+    added++;
+  });
+  saveAll();
+  document.getElementById('import-txt').value = '';
+  renderArticole();
+  alert(`Importate: ${added} articole noi.`);
+}
+
+// ============================================================
+//  BUGET
+// ============================================================
+function renderBuget() {
+  const totalBuget = articole.reduce((s, a) => s + Number(a.buget_alocat || 0), 0);
+  const totalCheltuit = articole.reduce((s, a) => s + getTotalCheltuit(a.cod), 0);
+  const totalDisp = totalBuget - totalCheltuit;
+
+  document.getElementById('buget-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Buget total alocat</div><div class="stat-value">${fmtNum(totalBuget)}<span style="font-size:14px"> lei</span></div></div>
+    <div class="stat-card"><div class="stat-label">Total cheltuit</div><div class="stat-value orange">${fmtNum(totalCheltuit)}<span style="font-size:14px"> lei</span></div></div>
+    <div class="stat-card"><div class="stat-label">Total disponibil</div><div class="stat-value ${totalDisp < 0 ? 'red' : 'green'}">${fmtNum(totalDisp)}<span style="font-size:14px"> lei</span></div></div>
+    <div class="stat-card"><div class="stat-label">Grad de utilizare</div><div class="stat-value ${totalBuget > 0 && totalCheltuit/totalBuget > 1 ? 'red' : ''}">${totalBuget > 0 ? Math.round(totalCheltuit/totalBuget*100) : 0}<span style="font-size:14px">%</span></div></div>
+  `;
+
+  const tb = document.getElementById('tbl-buget');
+  if (!articole.length) { tb.innerHTML = '<tr><td colspan="8" class="empty-state">Adaugă articole bugetare mai întâi.</td></tr>'; return; }
+  tb.innerHTML = articole.map(a => {
+    const cheltuit = getTotalCheltuit(a.cod);
+    const buget = Number(a.buget_alocat || 0);
+    const disp = buget - cheltuit;
+    const pct = buget > 0 ? Math.round(cheltuit / buget * 100) : (cheltuit > 0 ? 999 : 0);
+    let cls = pct <= 80 ? 'ok' : pct <= 100 ? 'warn' : 'danger';
+    let badge = pct <= 80 ? `<span class="badge badge-ok">OK</span>` : pct <= 100 ? `<span class="badge badge-warn">Atenție</span>` : `<span class="badge badge-danger">Depășit!</span>`;
+    return `
+      <tr>
+        <td class="mono">${esc(a.cod)}</td>
+        <td>${esc(a.denumire)}</td>
+        <td class="mono text-right">${fmtNum(buget)}</td>
+        <td class="mono text-right">${fmtNum(cheltuit)}</td>
+        <td class="mono text-right ${disp < 0 ? 'text-red' : ''}" style="${disp < 0 ? 'color:var(--danger)' : ''}">${fmtNum(disp)}</td>
+        <td style="min-width:100px">
+          <div style="font-size:11px;color:var(--muted)">${pct > 999 ? 'N/A' : pct + '%'}</div>
+          <div class="progress-bar"><div class="progress-fill progress-${cls}" style="width:${Math.min(pct,100)}%"></div></div>
+        </td>
+        <td>${badge}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="openBugetModal('${esc(a.cod)}')">✏️ Setează buget</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openBugetModal(cod) {
+  const a = getArticol(cod);
+  if (!a) return;
+  document.getElementById('modal-buget-title').textContent = `Buget: ${a.cod} — ${a.denumire}`;
+  document.getElementById('modal-buget-val').value = a.buget_alocat || 0;
+  document.getElementById('modal-buget-cod').value = cod;
+  document.getElementById('modal-buget').classList.add('open');
+}
+
+function saveBugetArticol() {
+  const cod = document.getElementById('modal-buget-cod').value;
+  const val = parseFloat(document.getElementById('modal-buget-val').value) || 0;
+  const a = getArticol(cod);
+  if (a) { a.buget_alocat = val; saveAll(); }
+  closeModal('modal-buget');
+  renderBuget();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+//  FACTURI
+// ============================================================
+function populateFacturaForm() {
+  // Articole dropdown
+  const sel = document.getElementById('f-articol');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- Selectează articol --</option>' +
+    articole.map(a => `<option value="${esc(a.cod)}">${esc(a.cod)} — ${esc(a.denumire)}</option>`).join('');
+  if (cur) sel.value = cur;
+
+  // Tipuri dropdown
+  const selT = document.getElementById('f-tip');
+  const curT = selT.value;
+  selT.innerHTML = '<option value="">-- Selectează tip --</option>' +
+    tipuri.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  if (curT) selT.value = curT;
+
+  // Furnizori datalist
+  const dl = document.getElementById('furnizori-list');
+  const furnizoriSet = new Set(facturi.map(f => f.furnizor).filter(Boolean));
+  dl.innerHTML = [...furnizoriSet].map(f => `<option value="${esc(f)}">`).join('');
+
+  // Filter selects
+  const filL = document.getElementById('fil-luna');
+  const curL = filL.value;
+  filL.innerHTML = '<option value="">Toate lunile</option>' + getLuniDisponibile().map(l => `<option value="${l}">${lunaLabel(l)}</option>`).join('');
+  if (curL) filL.value = curL;
+
+  const filA = document.getElementById('fil-articol');
+  const curA = filA.value;
+  filA.innerHTML = '<option value="">Toate articolele</option>' + articole.map(a => `<option value="${esc(a.cod)}">${esc(a.cod)}</option>`).join('');
+  if (curA) filA.value = curA;
+}
+
+function renderFacturi() {
+  populateFacturaForm();
+  const text = document.getElementById('fil-text').value.toLowerCase();
+  const luna = document.getElementById('fil-luna').value;
+  const artFil = document.getElementById('fil-articol').value;
+  const statusFil = document.getElementById('fil-status').value;
+
+  let list = facturi.filter(f => {
+    if (luna && dataToLuna(f.data_factura) !== luna) return false;
+    if (artFil && f.articol !== artFil) return false;
+    if (statusFil && f.status !== statusFil) return false;
+    if (text && !`${f.nr_factura} ${f.furnizor} ${f.descriere} ${f.observatii}`.toLowerCase().includes(text)) return false;
+    return true;
+  }).sort((a, b) => b.data_factura.localeCompare(a.data_factura));
+
+  document.getElementById('facturi-count').textContent = `${list.length} facturi găsite`;
+
+  const tb = document.getElementById('tbl-facturi');
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="9" class="empty-state">Nicio factură găsită.</td></tr>'; return; }
+
+  tb.innerHTML = list.map(f => {
+    const a = getArticol(f.articol);
+    const artLabel = a ? `${a.cod}` : (f.articol || '?');
+    const statusCls = f.status === 'introdus' ? 'badge-introdus' : f.status === 'platit' ? 'badge-platit' : 'badge-anulat';
+    return `
+      <tr>
+        <td class="mono">${esc(f.nr_factura)}</td>
+        <td class="mono">${f.data_factura}</td>
+        <td>${esc(f.furnizor)}</td>
+        <td class="mono">${esc(artLabel)}</td>
+        <td><span class="badge badge-neutral">${esc(f.tip)}</span></td>
+        <td class="mono text-right">${fmtNum(f.suma)}</td>
+        <td><span class="badge ${statusCls}">${esc(f.status)}</span></td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.descriere || '')}</td>
+        <td class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="editFactura('${f.id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFactura('${f.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function saveFactura() {
+  const nr = document.getElementById('f-nr').value.trim();
+  const data = document.getElementById('f-data').value;
+  const furnizor = document.getElementById('f-furnizor').value.trim();
+  const articol = document.getElementById('f-articol').value;
+  const suma = parseFloat(document.getElementById('f-suma').value);
+  const tip = document.getElementById('f-tip').value;
+  const status = document.getElementById('f-status').value;
+  const descriere = document.getElementById('f-descriere').value.trim();
+  const obs = document.getElementById('f-obs').value.trim();
+  const editId = document.getElementById('f-edit-id').value;
+
+  if (!nr || !data || !furnizor || !articol || !suma || suma <= 0 || !tip) {
+    alert('Completează toate câmpurile obligatorii (marcate cu *)!'); return;
+  }
+  if (!data.match(/^\d{4}-\d{2}-\d{2}/)) { alert('Data invalidă!'); return; }
+
+  // Duplicate check
+  const dup = facturi.find(f => f.nr_factura === nr && f.furnizor === furnizor && f.data_factura === data && f.id !== editId);
+  if (dup) {
+    if (!confirm('⚠️ Există deja o factură cu același număr, furnizor și dată! Continui?')) return;
+  }
+
+  // Budget check
+  const a = getArticol(articol);
+  if (a && status !== 'anulat') {
+    const actualCheltuit = getTotalCheltuit(articol) - (editId ? Number(facturi.find(f => f.id === editId)?.suma || 0) : 0);
+    const newTotal = actualCheltuit + suma;
+    const buget = Number(a.buget_alocat || 0);
+    if (buget > 0 && newTotal > buget) {
+      const depasire = newTotal - buget;
+      if (!confirm(`⚠️ Depășire buget la articolul ${articol}!\nDisponibil: ${fmt(buget - actualCheltuit)}\nDepășire: ${fmt(depasire)}\nContinui?`)) return;
+    }
+  }
+
+  if (editId) {
+    const idx = facturi.findIndex(f => f.id === editId);
+    if (idx >= 0) facturi[idx] = { ...facturi[idx], nr_factura: nr, data_factura: data, furnizor, articol, suma, tip, status, descriere, observatii: obs };
+  } else {
+    facturi.push({ id: uid(), nr_factura: nr, data_factura: data, furnizor, articol, suma, tip, status, descriere, observatii: obs });
+  }
+
+  saveAll();
+  cancelEditFactura();
+  renderFacturi();
+}
+
+function editFactura(id) {
+  const f = facturi.find(x => x.id === id);
+  if (!f) return;
+  populateFacturaForm();
+  document.getElementById('f-nr').value = f.nr_factura;
+  document.getElementById('f-data').value = f.data_factura;
+  document.getElementById('f-furnizor').value = f.furnizor;
+  document.getElementById('f-articol').value = f.articol;
+  document.getElementById('f-suma').value = f.suma;
+  document.getElementById('f-tip').value = f.tip;
+  document.getElementById('f-status').value = f.status;
+  document.getElementById('f-descriere').value = f.descriere || '';
+  document.getElementById('f-obs').value = f.observatii || '';
+  document.getElementById('f-edit-id').value = id;
+  document.getElementById('factura-form-title').textContent = 'Editează factură';
+  document.getElementById('btn-cancel-f').style.display = '';
+  document.getElementById('card-form-factura').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditFactura() {
+  ['f-nr','f-data','f-furnizor','f-suma','f-descriere','f-obs'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-articol').value = '';
+  document.getElementById('f-tip').value = '';
+  document.getElementById('f-status').value = 'introdus';
+  document.getElementById('f-edit-id').value = '';
+  document.getElementById('factura-form-title').textContent = 'Adaugă factură';
+  document.getElementById('btn-cancel-f').style.display = 'none';
+  document.getElementById('f-buget-warn').innerHTML = '';
+}
+
+function deleteFactura(id) {
+  if (!confirm('Ștergi această factură?')) return;
+  facturi = facturi.filter(f => f.id !== id);
+  saveAll();
+  renderFacturi();
+}
+
+function resetFiltre() {
+  document.getElementById('fil-text').value = '';
+  document.getElementById('fil-luna').value = '';
+  document.getElementById('fil-articol').value = '';
+  document.getElementById('fil-status').value = '';
+  renderFacturi();
+}
+
+function exportFacturiCSV() {
+  const text = document.getElementById('fil-text').value.toLowerCase();
+  const luna = document.getElementById('fil-luna').value;
+  const artFil = document.getElementById('fil-articol').value;
+  const statusFil = document.getElementById('fil-status').value;
+
+  let list = facturi.filter(f => {
+    if (luna && dataToLuna(f.data_factura) !== luna) return false;
+    if (artFil && f.articol !== artFil) return false;
+    if (statusFil && f.status !== statusFil) return false;
+    if (text && !`${f.nr_factura} ${f.furnizor} ${f.descriere}`.toLowerCase().includes(text)) return false;
+    return true;
+  });
+
+  const header = ['Nr. factură', 'Data', 'Furnizor', 'Articol', 'Tip', 'Suma (lei)', 'Status', 'Descriere', 'Observații'];
+  const rows = list.map(f => [f.nr_factura, f.data_factura, f.furnizor, f.articol, f.tip, fmtNum(f.suma), f.status, f.descriere || '', f.observatii || '']);
+  downloadCSV('facturi', header, rows);
+}
+
+// ============================================================
+//  CONTROL LUNAR
+// ============================================================
+function populateControlSelects() {
+  const luni = getLuniDisponibile();
+  const sel = document.getElementById('ctrl-luna');
+  const rap1 = document.getElementById('rap-luna');
+  const rap2 = document.getElementById('rap-luna');
+
+  sel.innerHTML = '<option value="">-- Selectează --</option>' + luni.map(l => `<option value="${l}">${lunaLabel(l)}</option>`).join('');
+
+  [document.getElementById('rap-luna')].forEach(s => {
+    if (s) {
+      const cur = s.value;
+      s.innerHTML = '<option value="">Toate lunile</option>' + luni.map(l => `<option value="${l}">${lunaLabel(l)}</option>`).join('');
+      if (cur) s.value = cur;
+    }
+  });
+}
+
+function renderControl() {
+  populateControlSelects();
+  const luna = document.getElementById('ctrl-luna').value;
+
+  if (luna) {
+    const fizice = controlLunar[luna]?.fizice || 0;
+    document.getElementById('ctrl-fizice').value = fizice || '';
+    const introduse = facturi.filter(f => dataToLuna(f.data_factura) === luna && f.status !== 'anulat').length;
+    const dif = fizice - introduse;
+    let html = `<div class="alert ${dif === 0 ? 'alert-ok' : 'alert-danger'}">
+      <div>
+        <strong>Luna: ${lunaLabel(luna)}</strong><br>
+        Facturi fizice (dosar): <strong>${fizice}</strong><br>
+        Facturi introduse în aplicație: <strong>${introduse}</strong><br>
+        Diferență: <strong>${dif >= 0 ? '+' : ''}${dif}</strong><br>
+        ${dif === 0 ? '✅ Concordanță!' : dif > 0 ? '⚠️ Mai sunt ' + dif + ' facturi fizice neintroduse!' : '⚠️ Sunt ' + Math.abs(dif) + ' facturi introduse în plus față de dosarul fizic!'}
+      </div>
+    </div>`;
+    document.getElementById('ctrl-result').innerHTML = html;
+  } else {
+    document.getElementById('ctrl-result').innerHTML = '';
+  }
+
+  // Tabel general
+  const luni = getLuniDisponibile();
+  const tb = document.getElementById('tbl-control');
+  if (!luni.length) { tb.innerHTML = '<tr><td colspan="5" class="empty-state">Nicio factură introdusă.</td></tr>'; return; }
+  tb.innerHTML = luni.map(l => {
+    const fizice = controlLunar[l]?.fizice || 0;
+    const introduse = facturi.filter(f => dataToLuna(f.data_factura) === l && f.status !== 'anulat').length;
+    const dif = fizice - introduse;
+    const ok = dif === 0 && (fizice > 0 || introduse > 0);
+    return `<tr>
+      <td>${lunaLabel(l)}</td>
+      <td class="mono text-right">${fizice}</td>
+      <td class="mono text-right">${introduse}</td>
+      <td class="mono text-right">${dif >= 0 ? '+' : ''}${dif}</td>
+      <td>${fizice === 0 ? '<span class="badge badge-neutral">Necompletat</span>' : ok ? '<span class="badge badge-ok">✅ OK</span>' : '<span class="badge badge-danger">⚠️ Diferență</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function saveControlLuna() {
+  const luna = document.getElementById('ctrl-luna').value;
+  if (!luna) return;
+  const fizice = parseInt(document.getElementById('ctrl-fizice').value) || 0;
+  controlLunar[luna] = { fizice };
+  saveAll();
+  renderControl();
+}
+
+// ============================================================
+//  RAPOARTE
+// ============================================================
+function renderRaport() {
+  populateControlSelects();
+  // Populate raport selects
+  const rapL = document.getElementById('rap-luna');
+  const rapA = document.getElementById('rap-articol');
+  const luni = getLuniDisponibile();
+  const curL = rapL.value;
+  rapL.innerHTML = '<option value="">Toate lunile</option>' + luni.map(l => `<option value="${l}">${lunaLabel(l)}</option>`).join('');
+  if (curL) rapL.value = curL;
+  const curA = rapA.value;
+  rapA.innerHTML = '<option value="">Toate articolele</option>' + articole.map(a => `<option value="${esc(a.cod)}">${esc(a.cod)} — ${esc(a.denumire)}</option>`).join('');
+  if (curA) rapA.value = curA;
+
+  const tip = document.getElementById('rap-tip').value;
+  const luna = document.getElementById('rap-luna').value;
+  const artFil = document.getElementById('rap-articol').value;
+
+  let filtered = facturi.filter(f => f.status !== 'anulat');
+  if (luna) filtered = filtered.filter(f => dataToLuna(f.data_factura) === luna);
+  if (artFil) filtered = filtered.filter(f => f.articol === artFil);
+
+  const div = document.getElementById('raport-content');
+
+  if (tip === 'luna') {
+    div.innerHTML = renderRaportLuna(filtered);
+  } else if (tip === 'articol') {
+    div.innerHTML = renderRaportArticol(filtered);
+  } else if (tip === 'furnizor') {
+    div.innerHTML = renderRaportFurnizor(filtered);
+  }
+}
+
+function renderRaportLuna(filtered) {
+  // Group by luna
+  const byLuna = {};
+  filtered.forEach(f => {
+    const l = dataToLuna(f.data_factura);
+    if (!byLuna[l]) byLuna[l] = { facturi: [], total: 0 };
+    byLuna[l].facturi.push(f);
+    byLuna[l].total += Number(f.suma);
+  });
+
+  const luni = Object.keys(byLuna).sort();
+  const totalGeneral = luni.reduce((s, l) => s + byLuna[l].total, 0);
+
+  if (!luni.length) return '<div class="card"><div class="empty-state">Nicio dată de afișat.</div></div>';
+
+  return luni.map(l => {
+    const { facturi: fList, total } = byLuna[l];
+    // Group by articol within luna
+    const byArt = {};
+    fList.forEach(f => {
+      if (!byArt[f.articol]) byArt[f.articol] = 0;
+      byArt[f.articol] += Number(f.suma);
+    });
+    return `<div class="card">
+      <div class="card-title">${lunaLabel(l)}</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Articol</th><th>Denumire</th><th class="text-right">Total (lei)</th></tr></thead>
+          <tbody>
+            ${Object.entries(byArt).map(([cod, sum]) => {
+              const a = getArticol(cod);
+              return `<tr><td class="mono">${esc(cod)}</td><td>${a ? esc(a.denumire) : '-'}</td><td class="mono text-right">${fmtNum(sum)}</td></tr>`;
+            }).join('')}
+            <tr style="font-weight:600;background:var(--bg)"><td colspan="2">TOTAL LUNA</td><td class="mono text-right">${fmtNum(total)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('') + `<div class="card" style="border-color:var(--accent)">
+    <div class="card-title">TOTAL GENERAL</div>
+    <div class="stat-value">${fmtNum(totalGeneral)} <span style="font-size:14px">lei</span></div>
+  </div>`;
+}
+
+function renderRaportArticol(filtered) {
+  const byArt = {};
+  filtered.forEach(f => {
+    if (!byArt[f.articol]) byArt[f.articol] = { facturi: [], total: 0 };
+    byArt[f.articol].facturi.push(f);
+    byArt[f.articol].total += Number(f.suma);
+  });
+
+  const arts = Object.keys(byArt).sort();
+  if (!arts.length) return '<div class="card"><div class="empty-state">Nicio dată de afișat.</div></div>';
+
+  return arts.map(cod => {
+    const { facturi: fList, total } = byArt[cod];
+    const a = getArticol(cod);
+    const buget = a ? Number(a.buget_alocat || 0) : 0;
+    return `<div class="card">
+      <div class="card-title">${esc(cod)} — ${a ? esc(a.denumire) : 'Articol necunoscut'}</div>
+      ${buget > 0 ? `<div class="text-muted" style="margin-bottom:10px">Buget alocat: ${fmtNum(buget)} lei | Cheltuit: ${fmtNum(total)} lei | Disponibil: ${fmtNum(buget - total)} lei</div>` : ''}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nr. factură</th><th>Data</th><th>Furnizor</th><th>Tip</th><th class="text-right">Suma</th></tr></thead>
+          <tbody>
+            ${fList.sort((a,b) => a.data_factura.localeCompare(b.data_factura)).map(f => `
+              <tr><td class="mono">${esc(f.nr_factura)}</td><td class="mono">${f.data_factura}</td><td>${esc(f.furnizor)}</td><td>${esc(f.tip)}</td><td class="mono text-right">${fmtNum(f.suma)}</td></tr>
+            `).join('')}
+            <tr style="font-weight:600;background:var(--bg)"><td colspan="4">TOTAL</td><td class="mono text-right">${fmtNum(total)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRaportFurnizor(filtered) {
+  const byFurni = {};
+  filtered.forEach(f => {
+    if (!byFurni[f.furnizor]) byFurni[f.furnizor] = { facturi: [], total: 0 };
+    byFurni[f.furnizor].facturi.push(f);
+    byFurni[f.furnizor].total += Number(f.suma);
+  });
+
+  const furnizori = Object.keys(byFurni).sort();
+  if (!furnizori.length) return '<div class="card"><div class="empty-state">Nicio dată de afișat.</div></div>';
+
+  return furnizori.map(furni => {
+    const { facturi: fList, total } = byFurni[furni];
+    return `<div class="card">
+      <div class="card-title">${esc(furni)}</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nr. factură</th><th>Data</th><th>Articol</th><th>Tip</th><th class="text-right">Suma</th></tr></thead>
+          <tbody>
+            ${fList.sort((a,b) => a.data_factura.localeCompare(b.data_factura)).map(f => `
+              <tr><td class="mono">${esc(f.nr_factura)}</td><td class="mono">${f.data_factura}</td><td class="mono">${esc(f.articol)}</td><td>${esc(f.tip)}</td><td class="mono text-right">${fmtNum(f.suma)}</td></tr>
+            `).join('')}
+            <tr style="font-weight:600;background:var(--bg)"><td colspan="4">TOTAL</td><td class="mono text-right">${fmtNum(total)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function exportRaportCSV() {
+  const tip = document.getElementById('rap-tip').value;
+  const luna = document.getElementById('rap-luna').value;
+  const artFil = document.getElementById('rap-articol').value;
+
+  let filtered = facturi.filter(f => f.status !== 'anulat');
+  if (luna) filtered = filtered.filter(f => dataToLuna(f.data_factura) === luna);
+  if (artFil) filtered = filtered.filter(f => f.articol === artFil);
+
+  let header, rows;
+  if (tip === 'luna') {
+    header = ['Luna', 'Articol', 'Denumire articol', 'Total (lei)'];
+    const byLuna = {};
+    filtered.forEach(f => {
+      const l = dataToLuna(f.data_factura);
+      if (!byLuna[l]) byLuna[l] = {};
+      byLuna[l][f.articol] = (byLuna[l][f.articol] || 0) + Number(f.suma);
+    });
+    rows = [];
+    Object.keys(byLuna).sort().forEach(l => {
+      Object.entries(byLuna[l]).forEach(([cod, sum]) => {
+        const a = getArticol(cod);
+        rows.push([lunaLabel(l), cod, a ? a.denumire : '', fmtNum(sum)]);
+      });
+    });
+  } else if (tip === 'articol') {
+    header = ['Articol', 'Denumire articol', 'Nr. factură', 'Data', 'Furnizor', 'Tip', 'Suma (lei)'];
+    rows = filtered.map(f => {
+      const a = getArticol(f.articol);
+      return [f.articol, a ? a.denumire : '', f.nr_factura, f.data_factura, f.furnizor, f.tip, fmtNum(f.suma)];
+    });
+  } else {
+    header = ['Furnizor', 'Nr. factură', 'Data', 'Articol', 'Tip', 'Suma (lei)'];
+    rows = filtered.map(f => [f.furnizor, f.nr_factura, f.data_factura, f.articol, f.tip, fmtNum(f.suma)]);
+  }
+  downloadCSV('raport-' + tip, header, rows);
+}
+
+function printRaport() { window.print(); }
+
+// ============================================================
+//  CSV EXPORT
+// ============================================================
+function downloadCSV(name, header, rows) {
+  const BOM = '\uFEFF';
+  const csv = BOM + [header, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name + '-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ============================================================
+//  TIPURI
+// ============================================================
+function renderTipuri() {
+  const div = document.getElementById('tipuri-lista');
+  div.innerHTML = tipuri.map((t, i) => `
+    <span style="display:inline-flex;align-items:center;gap:4px;background:var(--border);padding:4px 10px;border-radius:20px;font-size:12px">
+      ${esc(t)}
+      <button onclick="deleteTip(${i})" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:12px;padding:0;line-height:1">✕</button>
+    </span>
+  `).join('');
+}
+
+function addTip() {
+  const val = document.getElementById('set-tip-nou').value.trim().toLowerCase();
+  if (!val) return;
+  if (tipuri.includes(val)) { alert('Tipul există deja!'); return; }
+  tipuri.push(val);
+  saveAll();
+  document.getElementById('set-tip-nou').value = '';
+  renderTipuri();
+}
+
+function deleteTip(i) {
+  if (!confirm('Ștergi tipul "' + tipuri[i] + '"?')) return;
+  tipuri.splice(i, 1);
+  saveAll();
+  renderTipuri();
+}
+
+// ============================================================
+//  BACKUP / RESTORE
+// ============================================================
+function backupJSON() {
+  const data = { articole, facturi, controlLunar, tipuri, exportedAt: new Date().toISOString() };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'buget-scoala-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function restoreJSON(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.articole || !data.facturi) { alert('Fișier JSON invalid!'); return; }
+      if (!confirm('Restaurezi datele? Datele existente vor fi înlocuite.')) return;
+      articole = data.articole || [];
+      facturi = data.facturi || [];
+      controlLunar = data.controlLunar || {};
+      tipuri = data.tipuri || ['bunuri', 'servicii', 'utilități', 'reparații', 'alte cheltuieli'];
+      saveAll();
+      renderArticole();
+      alert('Date restaurate cu succes!');
+    } catch(err) { alert('Eroare la citirea fișierului JSON!'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+function clearAll() {
+  articole = []; facturi = []; controlLunar = {};
+  tipuri = ['bunuri', 'servicii', 'utilități', 'reparații', 'alte cheltuieli'];
+  saveAll(); renderArticole(); alert('Toate datele au fost șterse.');
+}
+
+// ============================================================
+//  DEMO DATA
+// ============================================================
+function loadDemo() {
+  articole = [
+    { cod: '20.01.01', denumire: 'Furnituri de birou', buget_alocat: 3000 },
+    { cod: '20.01.02', denumire: 'Materiale pentru curățenie', buget_alocat: 5000 },
+    { cod: '20.02.01', denumire: 'Încălzit, iluminat și forță motrică', buget_alocat: 25000 },
+    { cod: '20.05.30', denumire: 'Alte obiecte de inventar', buget_alocat: 8000 },
+    { cod: '20.30.30', denumire: 'Alte cheltuieli cu bunuri și servicii', buget_alocat: 12000 },
+  ];
+  facturi = [
+    { id: uid(), nr_factura: 'F-2024-001', data_factura: '2024-01-15', furnizor: 'SC Papetărie SRL', articol: '20.01.01', suma: 450.00, tip: 'bunuri', status: 'platit', descriere: 'Hârtie A4, pixuri, dosare', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-002', data_factura: '2024-01-20', furnizor: 'E.ON Energie', articol: '20.02.01', suma: 3200.00, tip: 'utilități', status: 'platit', descriere: 'Factură electricitate ianuarie', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-003', data_factura: '2024-02-05', furnizor: 'SC Curățenie Pro SRL', articol: '20.01.02', suma: 800.00, tip: 'servicii', status: 'platit', descriere: 'Produse curățenie februarie', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-004', data_factura: '2024-02-18', furnizor: 'E.ON Energie', articol: '20.02.01', suma: 2900.00, tip: 'utilități', status: 'platit', descriere: 'Factură electricitate februarie', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-005', data_factura: '2024-02-22', furnizor: 'SC Papetărie SRL', articol: '20.01.01', suma: 320.00, tip: 'bunuri', status: 'introdus', descriere: 'Cartușe imprimantă', observatii: 'Urgent' },
+    { id: uid(), nr_factura: 'F-2024-006', data_factura: '2024-03-10', furnizor: 'SC Mobilier Școlar SRL', articol: '20.05.30', suma: 4500.00, tip: 'bunuri', status: 'introdus', descriere: 'Scaune elevi (15 buc)', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-007', data_factura: '2024-03-15', furnizor: 'E.ON Energie', articol: '20.02.01', suma: 2750.00, tip: 'utilități', status: 'platit', descriere: 'Factură electricitate martie', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-008', data_factura: '2024-03-20', furnizor: 'SC Reparații SRL', articol: '20.30.30', suma: 1200.00, tip: 'reparații', status: 'introdus', descriere: 'Reparații instalație sanitară', observatii: 'Toalete parter' },
+    { id: uid(), nr_factura: 'F-2024-009', data_factura: '2024-03-25', furnizor: 'SC Curățenie Pro SRL', articol: '20.01.02', suma: 750.00, tip: 'servicii', status: 'introdus', descriere: 'Produse curățenie martie', observatii: '' },
+    { id: uid(), nr_factura: 'F-2024-010', data_factura: '2024-03-28', furnizor: 'SC Papetărie SRL', articol: '20.30.30', suma: 890.00, tip: 'bunuri', status: 'anulat', descriere: 'Comandă anulată', observatii: 'Furnizor nu a livrat' },
+  ];
+  controlLunar = { '2024-01': { fizice: 2 }, '2024-02': { fizice: 3 }, '2024-03': { fizice: 5 } };
+  tipuri = ['bunuri', 'servicii', 'utilități', 'reparații', 'alte cheltuieli'];
+  saveAll();
+  renderArticole();
+  alert('Date demo încărcate! Navigați la celelalte taburi pentru a le vedea.');
+}
+
+// ============================================================
+//  UTILS
+// ============================================================
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  renderArticole();
+}
+
+init();
+</script>
+</body>
+</html>
